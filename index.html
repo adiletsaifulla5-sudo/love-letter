@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Love Letter</title>
+  <style>
+    :root {
+      --bg: #18060a;
+      --thread: #ff2e55;
+      --glow: rgba(255, 46, 85, 0.75);
+      --paper-top: #f7ebd7;
+      --paper-bot: #ead5b7;
+      --ink: #3c231e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 35%, #340b14 0%, var(--bg) 72%);
+      color: #fff2f4;
+      font-family: Georgia, "Times New Roman", serif;
+      overflow-x: hidden;
+      padding: 24px;
+    }
+
+    .stage {
+      width: min(560px, 95vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .top-title {
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      letter-spacing: 0.06em;
+      color: #ffd6de;
+      text-shadow: 0 0 18px rgba(255, 46, 85, 0.45);
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .top-title.show { opacity: 1; }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      background: radial-gradient(circle at center, rgba(255, 46, 85, 0.14), rgba(12, 3, 6, 0.92) 72%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(255, 46, 85, 0.08);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    svg.thread-svg {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #thread {
+      fill: none;
+      stroke: var(--thread);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 4px var(--glow));
+    }
+
+    #heart {
+      stroke-width: 2.2;
+      fill-opacity: 0;
+      fill: var(--thread);
+      transition: fill-opacity 1.6s ease;
+    }
+    #heart.filled { fill-opacity: 0.28; }
+
+    .caption {
+      position: absolute;
+      bottom: 18px;
+      width: 100%;
+      text-align: center;
+      font-size: clamp(1rem, 2.8vw, 1.35rem);
+      font-style: italic;
+      color: #ffe6eb;
+      text-shadow: 0 0 12px rgba(255, 46, 85, 0.5);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+    .caption.show { opacity: 1; }
+
+    /* Оралған хат + жіп */
+    .scroll-wrap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+    .scroll-wrap.active { opacity: 1; pointer-events: auto; }
+
+    .scroll-roll {
+      position: relative;
+      width: min(390px, 82%);
+      height: 46px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #b88b52 0%, #f1d39b 38%, #c7985c 72%, #7c562b 100%);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      transition: transform 0.7s ease, opacity 0.5s ease;
+    }
+
+    .ribbon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 62px;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(90deg, #b81434, #ff3b61, #9e0f2b);
+      border-radius: 4px;
+      box-shadow: 0 0 14px var(--glow);
+      transition: transform 0.6s ease, opacity 0.4s ease;
+    }
+
+    .pull-thread-btn {
+      position: absolute;
+      right: 14%;
+      top: 58%;
+      width: 140px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--thread), #ff7a93);
+      transform: rotate(24deg);
+      transform-origin: left center;
+      box-shadow: 0 0 10px var(--glow);
+      cursor: pointer;
+      transition: transform 0.55s ease, opacity 0.4s ease;
+    }
+    .pull-thread-btn::after {
+      content: "Pull the thread";
+      position: absolute;
+      right: -18px;
+      top: 10px;
+      white-space: nowrap;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      color: #ffd9e0;
+    }
+
+    /* Ашылған хат */
+    .letter {
+      position: absolute;
+      width: min(440px, 88%);
+      min-height: 78%;
+      background: linear-gradient(180deg, var(--paper-top), var(--paper-bot));
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 28px 30px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+      transform: scaleY(0.04);
+      transform-origin: top center;
+      opacity: 0;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+    .letter.open { transform: scaleY(1); opacity: 1; }
+
+    .letter h2 {
+      font-style: italic;
+      color: #b8293d;
+      font-size: 1.65rem;
+      margin-bottom: 6px;
+    }
+    .flourish {
+      height: 18px;
+      border-bottom: 1.5px solid #c95b69;
+      position: relative;
+      margin-bottom: 18px;
+    }
+    .flourish::after {
+      content: "♥";
+      position: absolute;
+      left: 50%;
+      bottom: -10px;
+      transform: translateX(-50%);
+      background: var(--paper-top);
+      padding: 0 6px;
+      color: #c93b4f;
+      font-size: 0.95rem;
+    }
+    .letter p {
+      font-size: 1.02rem;
+      line-height: 1.62;
+      margin-bottom: 12px;
+      min-height: 1.4em;
+    }
+    .sign {
+      margin-top: 14px;
+      text-align: right;
+      font-style: italic;
+      color: #8f2d3b;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .sign.show { opacity: 1; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    button.replay {
+      background: rgba(255, 46, 85, 0.18);
+      border: 1px solid rgba(255, 46, 85, 0.55);
+      color: #ffe6eb;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.replay:hover { background: rgba(255, 46, 85, 0.32); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-title" id="topTitle">Love Letter</div>
+
+    <div class="scene">
+      <svg class="thread-svg" id="threadSvg" viewBox="0 0 600 400">
+        <!-- "My love" қолжазба жіп контуры -->
+        <path id="thread" d="
+          M 40 250
+          C 90 230, 120 155, 145 155
+          C 155 155, 155 235, 165 235
+          C 182 235, 198 155, 215 155
+          C 225 155, 218 245, 238 245
+          C 252 245, 265 215, 272 205
+          C 276 245, 268 282, 252 288
+          C 238 292, 245 258, 285 232
+          C 320 208, 355 145, 368 145
+          C 376 145, 355 242, 378 242
+          C 395 242, 405 202, 424 202
+          C 444 202, 444 244, 420 244
+          C 402 244, 408 210, 428 210
+          C 452 210, 456 245, 472 245
+          C 486 245, 495 205, 504 205
+          C 512 205, 514 245, 528 245
+          C 545 245, 558 212, 542 206
+          C 528 202, 522 246, 565 246
+        " />
+
+        <!-- Жүрек контуры -->
+        <path id="heart" d="
+          M 300 330
+          C 300 330, 150 235, 150 155
+          C 150 105, 195 75, 240 75
+          C 272 75, 292 98, 300 120
+          C 308 98, 328 75, 360 75
+          C 405 75, 450 105, 450 155
+          C 450 235, 300 330, 300 330 Z
+        " style="fill:none;stroke:var(--thread);stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--glow));" />
+      </svg>
+
+      <div class="caption" id="caption"></div>
+
+      <div class="scroll-wrap" id="scrollWrap">
+        <div class="scroll-roll" id="scrollRoll" title="Pull the thread">
+          <div class="ribbon" id="ribbon"></div>
+          <div class="pull-thread-btn" id="pullThread"></div>
+        </div>
+
+        <div class="letter" id="letter">
+          <h2>Сүйіктіме</h2>
+          <div class="flourish"></div>
+          <p id="p1"></p>
+          <p id="p2"></p>
+          <p id="p3"></p>
+          <div class="sign" id="sign">Сенің ең жақын адамың</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="replay" id="replayBtn">Replay</button>
+    </div>
+  </div>
+
+  <script>
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    const thread = document.getElementById("thread");
+    const heart = document.getElementById("heart");
+    const threadSvg = document.getElementById("threadSvg");
+    const caption = document.getElementById("caption");
+    const topTitle = document.getElementById("topTitle");
+    const scrollWrap = document.getElementById("scrollWrap");
+    const scrollRoll = document.getElementById("scrollRoll");
+    const ribbon = document.getElementById("ribbon");
+    const pullThread = document.getElementById("pullThread");
+    const letter = document.getElementById("letter");
+    const sign = document.getElementById("sign");
+
+    function animateStroke(el, duration) {
+      const len = el.getTotalLength();
+      el.style.transition = "none";
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+      el.getBoundingClientRect();
+      el.style.transition = `stroke-dashoffset ${duration}ms ease-in-out`;
+      el.style.strokeDashoffset = 0;
+      return sleep(duration);
+    }
+
+    async function typeText(el, text, speed = 28) {
+      el.textContent = "";
+      for (const ch of text) {
+        el.textContent += ch;
+        await sleep(speed);
+      }
+    }
+
+    let opened = false;
+
+    async function runSequence() {
+      opened = false;
+      topTitle.classList.remove("show");
+      caption.classList.remove("show");
+      heart.classList.remove("filled");
+      heart.style.opacity = "0";
+      thread.style.opacity = "1";
+      threadSvg.style.opacity = "1";
+      scrollWrap.classList.remove("active");
+      letter.classList.remove("open");
+      sign.classList.remove("show");
+      scrollRoll.style.opacity = "1";
+      scrollRoll.style.transform = "scaleY(1)";
+      ribbon.style.opacity = "1";
+      ribbon.style.transform = "translate(-50%, -50%)";
+      pullThread.style.opacity = "1";
+      pullThread.style.transform = "rotate(24deg)";
+      ["p1", "p2", "p3"].forEach((id) => (document.getElementById(id).textContent = ""));
+
+      // 1. "My love" жібі
+      await animateStroke(thread, 2800);
+      caption.textContent = "Mine always leads to you.";
+      caption.classList.add("show");
+      await sleep(1700);
+
+      // 2. Жүрекке өту
+      caption.classList.remove("show");
+      thread.style.transition = "opacity 0.6s ease";
+      thread.style.opacity = "0.18";
+      heart.style.opacity = "1";
+      await animateStroke(heart, 2200);
+      caption.textContent = "And it beats for you.";
+      caption.classList.add("show");
+      await sleep(700);
+      heart.classList.add("filled");
+      await sleep(2400);
+
+      // 3. Оралған хатқа ауысу
+      caption.classList.remove("show");
+      threadSvg.style.opacity = "0";
+      await sleep(550);
+      topTitle.classList.add("show");
+      scrollWrap.classList.add("active");
+    }
+
+    async function openLetter() {
+      if (opened) return;
+      opened = true;
+
+      pullThread.style.transform = "translate(90px, 60px) rotate(24deg)";
+      pullThread.style.opacity = "0";
+      ribbon.style.transform = "translate(-50%, -140%) scaleY(0.2)";
+      ribbon.style.opacity = "0";
+      await sleep(550);
+
+      scrollRoll.style.transform = "translateY(-130px) scaleY(0.6)";
+      scrollRoll.style.opacity = "0";
+      await sleep(300);
+
+      letter.classList.add("open");
+      await sleep(850);
+
+      await typeText(
+        document.getElementById("p1"),
+        "Бұл жіп саған жеткенше қанша рет оралғанын білмеймін. Ол қате жерлерде шатасты, мен ойлағаннан да әріге созылды."
+      );
+      await sleep(350);
+      await typeText(
+        document.getElementById("p2"),
+        "Бірақ ешқашан үзілген жоқ, енді себебін түсіндім: бір ұшы әрқашан саған байлаулы еді."
+      );
+      await sleep(350);
+      await typeText(
+        document.getElementById("p3"),
+        "Егер біз де шатасып қалсақ, мен дәл осы жерде боламын — түйінді сенімен бірге шешемін."
+      );
+      await sleep(350);
+      sign.classList.add("show");
+    }
+
+    pullThread.addEventListener("click", openLetter);
+    scrollRoll.addEventListener("click", openLetter);
+    document.getElementById("replayBtn").addEventListener("click", runSequence);
+
+    runSequence();
+  </script>
+</body>
+</html>
